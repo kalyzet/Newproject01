@@ -1,0 +1,809 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Tournament Swiss System</title>
+        <style>
+            :root {
+                --bg: #0f172a;
+                --card: #1e293b;
+                --text: #f1f5f9;
+                --accent: #3b82f6;
+                --win: #22c55e;
+                --lose: #ef4444;
+                --gold: #eab308;
+                --border: #334155;
+            }
+            body {
+                font-family: 'Segoe UI', sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                padding: 20px;
+                margin: 0;
+            }
+            .container {
+                max-width: 1280px;
+                margin: 0 auto;
+            }
+            .hidden {
+                display: none !important;
+            }
+
+            /* General UI */
+            .btn {
+                padding: 10px 20px;
+                border-radius: 6px;
+                border: none;
+                font-weight: bold;
+                cursor: pointer;
+                transition: 0.2s;
+            }
+            .btn-primary {
+                background: var(--accent);
+                color: white;
+            }
+            .btn-danger {
+                background: var(--lose);
+                color: white;
+            }
+            .btn:hover {
+                filter: brightness(1.1);
+            }
+
+            input[type='number'] {
+                background: #020617;
+                border: 1px solid var(--border);
+                color: white;
+                border-radius: 4px;
+                padding: 5px;
+                width: 40px;
+                text-align: center;
+                font-weight: bold;
+            }
+            input[type='number']:disabled {
+                background: #334155;
+                color: #94a3b8;
+                border-color: transparent;
+                cursor: not-allowed;
+            }
+
+            /* SETUP GRID */
+            .setup-box {
+                background: var(--card);
+                padding: 25px;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+            }
+            .input-grid {
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                gap: 15px;
+                margin: 20px 0;
+            }
+            .team-input-wrapper {
+                position: relative;
+            }
+            .team-input {
+                width: 100%;
+                padding: 10px;
+                background: #020617;
+                border: 1px solid var(--border);
+                color: white;
+                border-radius: 6px;
+                box-sizing: border-box;
+            }
+            .input-label {
+                position: absolute;
+                top: -8px;
+                left: 10px;
+                background: var(--card);
+                padding: 0 5px;
+                font-size: 0.75em;
+                color: var(--accent);
+            }
+
+            /* SWISS STAGE */
+            .swiss-container {
+                display: grid;
+                grid-template-columns: 3fr 1fr;
+                gap: 20px;
+            }
+            .pool-section {
+                margin-bottom: 25px;
+                border: 1px solid var(--border);
+                border-radius: 8px;
+                overflow: hidden;
+            }
+            .pool-header {
+                padding: 8px 15px;
+                font-weight: bold;
+                background: #334155;
+                color: #cbd5e1;
+                font-size: 0.95em;
+            }
+            .match-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 12px 15px;
+                background: var(--card);
+                border-bottom: 1px solid var(--border);
+            }
+            .t-name {
+                width: 35%;
+                font-weight: 500;
+            }
+            .t-right {
+                text-align: right;
+            }
+
+            /* STANDINGS */
+            .standings-card {
+                background: var(--card);
+                padding: 15px;
+                border-radius: 8px;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                font-size: 0.9em;
+            }
+            td {
+                padding: 6px;
+                border-bottom: 1px solid #334155;
+            }
+            .badge {
+                font-size: 0.7em;
+                padding: 2px 6px;
+                border-radius: 4px;
+                margin-left: 5px;
+            }
+            .b-qual {
+                border: 1px solid var(--win);
+                color: var(--win);
+            }
+            .b-elim {
+                border: 1px solid var(--lose);
+                color: var(--lose);
+            }
+
+            /* BRACKET */
+            .bracket-scroll {
+                overflow-x: auto;
+                padding-bottom: 40px;
+                white-space: nowrap;
+            }
+            .bracket-col {
+                display: inline-block;
+                vertical-align: top;
+                width: 240px;
+                margin-right: 30px;
+                white-space: normal;
+            }
+            .col-title {
+                text-align: center;
+                color: #94a3b8;
+                font-size: 0.8em;
+                margin-bottom: 10px;
+                text-transform: uppercase;
+                font-weight: bold;
+            }
+
+            .b-match {
+                background: var(--card);
+                border: 1px solid var(--border);
+                border-radius: 6px;
+                padding: 8px;
+                margin-bottom: 15px;
+                position: relative;
+            }
+            .b-match.inactive {
+                opacity: 0.6;
+            } /* Style untuk match TBD */
+
+            .b-team {
+                display: flex;
+                justify-content: space-between;
+                padding: 4px 0;
+                border-bottom: 1px solid #334155;
+                font-size: 0.9em;
+                align-items: center;
+            }
+            .win-txt {
+                color: var(--win);
+                font-weight: bold;
+            }
+            .lose-txt {
+                color: #64748b;
+                text-decoration: line-through;
+                opacity: 0.6;
+            }
+            .tbd-txt {
+                color: #64748b;
+                font-style: italic;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 20px;
+                    border-bottom: 1px solid var(--border);
+                    padding-bottom: 15px;
+                "
+            >
+                <div>
+                    <h2 style="margin: 0">🏆 Sistem Turnamen 16 Tim</h2>
+                    <small style="color: #94a3b8"
+                        >Swiss (3 Win/Lose) ➔ Auto Double Elimination</small
+                    >
+                </div>
+                <button
+                    class="btn btn-danger"
+                    onclick="if (confirm('Reset semua?')) location.reload();"
+                >
+                    Reset Data
+                </button>
+            </div>
+
+            <div id="setupView" class="setup-box">
+                <div style="display: flex; justify-content: space-between; align-items: center">
+                    <h3>Input 16 Tim</h3>
+                    <button
+                        class="btn"
+                        style="background: #475569; font-size: 0.8em"
+                        onclick="fillDummy()"
+                    >
+                        Isi Otomatis
+                    </button>
+                </div>
+                <div class="input-grid" id="inputGrid"></div>
+                <div style="text-align: center; margin-top: 20px">
+                    <button
+                        class="btn btn-primary"
+                        onclick="startTournament()"
+                        style="width: 200px; font-size: 1.1em"
+                    >
+                        Mulai Turnamen
+                    </button>
+                </div>
+            </div>
+
+            <div id="swissView" class="hidden">
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                        margin-bottom: 20px;
+                    "
+                >
+                    <h2 id="swissTitle" style="margin: 0">Swiss Round 1</h2>
+                    <button id="btnNextRound" class="btn btn-primary" onclick="processSwissRound()">
+                        Simpan Skor & Lanjut >>
+                    </button>
+                </div>
+
+                <div class="swiss-container">
+                    <div id="swissMatches"></div>
+
+                    <div class="standings-card">
+                        <h4 style="margin-top: 0">Klasemen</h4>
+                        <div id="swissTable"></div>
+
+                        <div
+                            id="knockoutPanel"
+                            class="hidden"
+                            style="
+                                margin-top: 20px;
+                                padding-top: 15px;
+                                border-top: 1px solid var(--border);
+                                text-align: center;
+                            "
+                        >
+                            <div style="color: var(--win); font-size: 1.2em; margin-bottom: 10px">
+                                🎉 SWISS STAGE SELESAI
+                            </div>
+                            <p style="font-size: 0.9em; color: #94a3b8">
+                                8 Tim Teratas Lolos ke Bracket.
+                            </p>
+                            <button
+                                class="btn"
+                                style="width: 100%; background: var(--gold); color: black"
+                                onclick="startKnockout()"
+                            >
+                                Buka Bracket Knockout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="bracketView" class="hidden">
+                <div
+                    style="
+                        background: rgba(59, 130, 246, 0.1);
+                        border: 1px solid var(--accent);
+                        padding: 10px;
+                        margin-bottom: 20px;
+                        border-radius: 6px;
+                        font-size: 0.9em;
+                    "
+                >
+                    🔒 <strong>Info:</strong> Input skor hanya terbuka jika kedua tim sudah ada.
+                    Hasil Seri tidak diperbolehkan.
+                </div>
+                <div class="bracket-scroll">
+                    <div id="ub_container"></div>
+                    <div style="height: 30px"></div>
+                    <div id="lb_container"></div>
+                    <div style="height: 30px"></div>
+                    <div style="text-align: center">
+                        <div class="col-title" style="color: var(--gold)">GRAND FINAL</div>
+                        <div
+                            id="gf_container"
+                            style="display: inline-block; width: 300px; text-align: left"
+                        ></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            // --- SETUP UTILS ---
+            function initInputs() {
+                const grid = document.getElementById('inputGrid');
+                for (let i = 1; i <= 16; i++) {
+                    grid.innerHTML += `<div class="team-input-wrapper"><span class="input-label">Tim ${i}</span><input type="text" class="team-input" id="t_in_${i}" placeholder="Nama Tim..."></div>`;
+                }
+            }
+            initInputs();
+
+            function fillDummy() {
+                const d = [
+                    'ONIC',
+                    'Alter Ego',
+                    'Team Liquid PH',
+                    'Aurora Gaming PH',
+                    'Selangor Red Giants',
+                    'CG Esports',
+                    'Evil',
+                    'CFU Gaming',
+                    'Team Falcons',
+                    'Yangon Galacticos',
+                    'Team Spirit',
+                    'Aurora Gaming',
+                    'Black Sentence Esports',
+                    'DianFengYaoGuai',
+                    'Bootsgate Esports',
+                    'Team Zone',
+                ];
+                d.forEach((n, i) => (document.getElementById(`t_in_${i + 1}`).value = n));
+            }
+
+            // --- MAIN LOGIC ---
+            let teams = [],
+                round = 0,
+                swissMatches = [],
+                bracketMatches = [];
+
+            function startTournament() {
+                teams = [];
+                for (let i = 1; i <= 16; i++) {
+                    let val = document.getElementById(`t_in_${i}`).value.trim();
+                    if (!val) {
+                        alert(`Nama Tim ${i} kosong!`);
+                        return;
+                    }
+                    teams.push({
+                        id: `t${i}`,
+                        name: val,
+                        w: 0,
+                        l: 0,
+                        diff: 0,
+                        history: [],
+                        status: 'active',
+                    });
+                }
+                document.getElementById('setupView').classList.add('hidden');
+                document.getElementById('swissView').classList.remove('hidden');
+                generateSwiss();
+            }
+
+            function generateSwiss() {
+                round++;
+                document.getElementById('swissTitle').innerText = `Swiss Round ${round}`;
+                swissMatches = [];
+                let active = teams.filter((t) => t.status === 'active');
+
+                let pools = {};
+                active.forEach((t) => {
+                    let k = `${t.w}-${t.l}`;
+                    if (!pools[k]) pools[k] = [];
+                    pools[k].push(t);
+                });
+
+                let keys = Object.keys(pools).sort((a, b) => parseInt(b) - parseInt(a));
+                keys.forEach((k) => {
+                    let pool = pools[k].sort(() => 0.5 - Math.random());
+                    while (pool.length >= 2) {
+                        let t1 = pool.pop();
+                        let t2Idx = pool.findIndex((x) => !t1.history.includes(x.id));
+                        if (t2Idx === -1) t2Idx = 0;
+                        let t2 = pool.splice(t2Idx, 1)[0];
+                        swissMatches.push({
+                            id: `m${round}_${swissMatches.length}`,
+                            t1: t1.id,
+                            t2: t2.id,
+                            pool: k,
+                        });
+                    }
+                });
+                renderSwissUI();
+            }
+
+            function processSwissRound() {
+                for (let m of swissMatches) {
+                    let s1 = document.getElementById(`s1_${m.id}`).value;
+                    let s2 = document.getElementById(`s2_${m.id}`).value;
+                    if (s1 === '' || s2 === '') {
+                        alert('Isi semua skor!');
+                        return;
+                    }
+                    if (s1 === s2) {
+                        alert('Tidak boleh seri!');
+                        return;
+                    }
+                }
+
+                swissMatches.forEach((m) => {
+                    let s1 = parseInt(document.getElementById(`s1_${m.id}`).value);
+                    let s2 = parseInt(document.getElementById(`s2_${m.id}`).value);
+                    let t1 = teams.find((t) => t.id === m.t1);
+                    let t2 = teams.find((t) => t.id === m.t2);
+                    t1.diff += s1 - s2;
+                    t2.diff += s2 - s1;
+                    t1.history.push(t2.id);
+                    t2.history.push(t1.id);
+                    if (s1 > s2) {
+                        t1.w++;
+                        t2.l++;
+                    } else {
+                        t2.w++;
+                        t1.l++;
+                    }
+                });
+
+                teams.forEach((t) => {
+                    if (t.status === 'active') {
+                        if (t.w === 3) t.status = 'qualified';
+                        if (t.l === 3) t.status = 'eliminated';
+                    }
+                });
+
+                let activeCount = teams.filter((t) => t.status === 'active').length;
+
+                // --- LOGIC HAPUS VIEW SWISS ---
+                if (round >= 5 || activeCount === 0) {
+                    finishSwiss();
+                } else {
+                    generateSwiss();
+                }
+            }
+
+            function finishSwiss() {
+                renderSwissUI(true); // Render final standings
+
+                // 1. Hapus container match agar bersih (sesuai request)
+                document.getElementById('swissMatches').innerHTML = '';
+
+                // 2. Sembunyikan tombol next round & judul round
+                document.getElementById('btnNextRound').classList.add('hidden');
+                document.getElementById('swissTitle').innerText = 'Swiss Stage Final Standings';
+
+                // 3. Tampilkan panel lanjut
+                document.getElementById('knockoutPanel').classList.remove('hidden');
+            }
+
+            function renderSwissUI(isFinal = false) {
+                // Standings Update
+                let tbl = `<table>`;
+                let sorted = [...teams].sort((a, b) => {
+                    let sa = a.status === 'qualified' ? 2 : a.status === 'active' ? 1 : 0;
+                    let sb = b.status === 'qualified' ? 2 : b.status === 'active' ? 1 : 0;
+                    return sb - sa || b.w - b.l - (a.w - a.l) || b.diff - a.diff;
+                });
+                sorted.forEach((t) => {
+                    let bdg =
+                        t.status === 'qualified'
+                            ? '<span class="badge b-qual">Q</span>'
+                            : t.status === 'eliminated'
+                              ? '<span class="badge b-elim">E</span>'
+                              : '';
+                    tbl += `<tr><td>${t.name} ${bdg}</td><td>${t.w}-${t.l}</td></tr>`;
+                });
+                document.getElementById('swissTable').innerHTML = tbl + `</table>`;
+
+                // Matches Update (Hanya jika belum final)
+                if (!isFinal) {
+                    const cont = document.getElementById('swissMatches');
+                    cont.innerHTML = '';
+                    let groups = {};
+                    swissMatches.forEach((m) => {
+                        if (!groups[m.pool]) groups[m.pool] = [];
+                        groups[m.pool].push(m);
+                    });
+                    Object.keys(groups)
+                        .sort((a, b) => {
+                            let [wa, la] = a.split('-').map(Number);
+                            let [wb, lb] = b.split('-').map(Number);
+                            return wb - wa || la - lb;
+                        })
+                        .forEach((k) => {
+                            let html = `<div class="pool-section"><div class="pool-header">Pool ${k}</div>`;
+                            groups[k].forEach((m) => {
+                                let n1 = teams.find((t) => t.id === m.t1).name;
+                                let n2 = teams.find((t) => t.id === m.t2).name;
+                                html += `<div class="match-row"><span class="t-name">${n1}</span><div><input type="number" id="s1_${m.id}"> - <input type="number" id="s2_${m.id}"></div><span class="t-name t-right">${n2}</span></div>`;
+                            });
+                            html += `</div>`;
+                            cont.innerHTML += html;
+                        });
+                }
+            }
+
+            // --- BRACKET ENGINE ---
+            function startKnockout() {
+                document.getElementById('swissView').classList.add('hidden');
+                document.getElementById('bracketView').classList.remove('hidden');
+
+                let q = teams.filter((t) => t.status === 'qualified');
+                q.sort((a, b) => b.w - b.l - (a.w - a.l) || b.diff - a.diff);
+                let s = q.slice(0, 8);
+
+                bracketMatches = [
+                    {
+                        id: 'u1',
+                        r: 1,
+                        type: 'ub',
+                        t1: s[0].id,
+                        t2: s[7].id,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'u5',
+                        nL: 'l1',
+                        sW: 1,
+                        sL: 1,
+                    },
+                    {
+                        id: 'u2',
+                        r: 1,
+                        type: 'ub',
+                        t1: s[3].id,
+                        t2: s[4].id,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'u5',
+                        nL: 'l1',
+                        sW: 2,
+                        sL: 2,
+                    },
+                    {
+                        id: 'u3',
+                        r: 1,
+                        type: 'ub',
+                        t1: s[2].id,
+                        t2: s[5].id,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'u6',
+                        nL: 'l2',
+                        sW: 1,
+                        sL: 1,
+                    },
+                    {
+                        id: 'u4',
+                        r: 1,
+                        type: 'ub',
+                        t1: s[1].id,
+                        t2: s[6].id,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'u6',
+                        nL: 'l2',
+                        sW: 2,
+                        sL: 2,
+                    },
+                    {
+                        id: 'u5',
+                        r: 2,
+                        type: 'ub',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'u7',
+                        nL: 'l4',
+                        sW: 1,
+                        sL: 2,
+                    },
+                    {
+                        id: 'u6',
+                        r: 2,
+                        type: 'ub',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'u7',
+                        nL: 'l3',
+                        sW: 2,
+                        sL: 2,
+                    },
+                    {
+                        id: 'u7',
+                        r: 3,
+                        type: 'ub',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'gf',
+                        nL: 'l6',
+                        sW: 1,
+                        sL: 1,
+                    },
+                    {
+                        id: 'l1',
+                        r: 1,
+                        type: 'lb',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'l3',
+                        nL: null,
+                        sW: 1,
+                    },
+                    {
+                        id: 'l2',
+                        r: 1,
+                        type: 'lb',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'l4',
+                        nL: null,
+                        sW: 1,
+                    },
+                    {
+                        id: 'l3',
+                        r: 2,
+                        type: 'lb',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'l5',
+                        nL: null,
+                        sW: 1,
+                    },
+                    {
+                        id: 'l4',
+                        r: 2,
+                        type: 'lb',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'l5',
+                        nL: null,
+                        sW: 2,
+                    },
+                    {
+                        id: 'l5',
+                        r: 3,
+                        type: 'lb',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'l6',
+                        nL: null,
+                        sW: 2,
+                    },
+                    {
+                        id: 'l6',
+                        r: 4,
+                        type: 'lb',
+                        t1: null,
+                        t2: null,
+                        s1: 0,
+                        s2: 0,
+                        nW: 'gf',
+                        nL: null,
+                        sW: 2,
+                    },
+                    { id: 'gf', r: 5, type: 'gf', t1: null, t2: null, s1: 0, s2: 0 },
+                ];
+                renderBracket();
+            }
+
+            function updateBracket(mid) {
+                let m = bracketMatches.find((x) => x.id === mid);
+                let i1 = document.getElementById(`bs1_${mid}`);
+                let i2 = document.getElementById(`bs2_${mid}`);
+
+                m.s1 = parseInt(i1.value) || 0;
+                m.s2 = parseInt(i2.value) || 0;
+
+                if (m.s1 === m.s2) return;
+
+                let win = m.s1 > m.s2 ? m.t1 : m.t2;
+                let los = m.s1 > m.s2 ? m.t2 : m.t1;
+
+                if (m.nW) {
+                    let n = bracketMatches.find((x) => x.id === m.nW);
+                    if (m.sW === 1) n.t1 = win;
+                    else n.t2 = win;
+                }
+                if (m.nL) {
+                    let n = bracketMatches.find((x) => x.id === m.nL);
+                    if (m.sL === 1) n.t1 = los;
+                    else n.t2 = los;
+                }
+                renderBracket();
+            }
+
+            function renderBracket() {
+                const gn = (id) =>
+                    id ? teams.find((t) => t.id === id).name : '<span class="tbd-txt">TBD</span>';
+
+                const rm = (m) => {
+                    // FIX: Cek apakah kedua tim sudah ada (bukan null)
+                    let isReady = m.t1 !== null && m.t2 !== null;
+                    let disabledAttr = isReady ? '' : 'disabled';
+                    let matchClass = isReady ? '' : 'inactive';
+
+                    return `
+            <div class="b-match ${matchClass}">
+                <div class="b-team">
+                    <span class="${m.s1 > m.s2 && m.s1 != m.s2 ? 'win-txt' : m.s1 < m.s2 ? 'lose-txt' : ''}">${gn(m.t1)}</span>
+                    <input type="number" id="bs1_${m.id}" value="${m.s1}" oninput="updateBracket('${m.id}')" style="width:30px" ${disabledAttr}>
+                </div>
+                <div class="b-team">
+                    <span class="${m.s2 > m.s1 && m.s1 != m.s2 ? 'win-txt' : m.s2 < m.s1 ? 'lose-txt' : ''}">${gn(m.t2)}</span>
+                    <input type="number" id="bs2_${m.id}" value="${m.s2}" oninput="updateBracket('${m.id}')" style="width:30px" ${disabledAttr}>
+                </div>
+            </div>`;
+                };
+
+                let u = '',
+                    l = '';
+                [1, 2, 3].forEach((r) => {
+                    u += `<div class="bracket-col"><div class="col-title">UB Round ${r}</div>${bracketMatches
+                        .filter((x) => x.type == 'ub' && x.r == r)
+                        .map(rm)
+                        .join('')}</div>`;
+                });
+                [1, 2, 3, 4].forEach((r) => {
+                    let ms = bracketMatches.filter((x) => x.type == 'lb' && x.r == r);
+                    if (ms.length)
+                        l += `<div class="bracket-col"><div class="col-title">LB Round ${r}</div>${ms.map(rm).join('')}</div>`;
+                });
+
+                document.getElementById('ub_container').innerHTML = u;
+                document.getElementById('lb_container').innerHTML = l;
+                document.getElementById('gf_container').innerHTML = rm(
+                    bracketMatches.find((x) => x.type == 'gf'),
+                );
+            }
+        </script>
+    </body>
+</html>

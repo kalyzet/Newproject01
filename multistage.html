@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Sistem Turnamen Multistage Grup</title>
+        <style>
+            :root {
+                --bg: #0f172a;
+                --card: #1e293b;
+                --text: #f1f5f9;
+                --accent: #3b82f6;
+                --win: #22c55e;
+                --border: #334155;
+                --gold: #eab308;
+            }
+            body {
+                font-family: 'Segoe UI', sans-serif;
+                background: var(--bg);
+                color: var(--text);
+                padding: 20px;
+                margin: 0;
+            }
+            .container {
+                max-width: 1200px;
+                margin: 0 auto;
+            }
+            .hidden {
+                display: none !important;
+            }
+
+            /* BUTTONS */
+            .btn {
+                padding: 8px 16px;
+                border-radius: 6px;
+                border: none;
+                font-weight: bold;
+                cursor: pointer;
+                transition: 0.2s;
+                background: var(--accent);
+                color: white;
+            }
+            .btn:hover {
+                filter: brightness(1.1);
+            }
+            .btn-green {
+                background: var(--win);
+            }
+            .btn-gold {
+                background: var(--gold);
+                color: black;
+                width: 100%;
+                margin-top: 20px;
+                padding: 15px;
+                font-size: 1.1em;
+            }
+            .btn-sort {
+                background: #475569;
+                font-size: 0.9em;
+            }
+            .btn-danger {
+                background: #ef4444;
+            }
+
+            /* SETUP */
+            .setup-box {
+                background: var(--card);
+                padding: 25px;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+            }
+            .input-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                gap: 10px;
+                margin: 20px 0;
+                max-height: 300px;
+                overflow-y: auto;
+            }
+            .team-init-input {
+                width: 100%;
+                padding: 8px;
+                background: #020617;
+                border: 1px solid var(--border);
+                color: white;
+                border-radius: 4px;
+                box-sizing: border-box;
+            }
+            select {
+                padding: 10px;
+                background: #020617;
+                color: white;
+                border: 1px solid var(--border);
+                border-radius: 6px;
+            }
+
+            /* STAGE & TABS */
+            .stage-header {
+                text-align: center;
+                margin-bottom: 20px;
+            }
+            .tabs {
+                display: flex;
+                gap: 5px;
+                overflow-x: auto;
+                padding-bottom: 10px;
+                margin-bottom: 10px;
+                border-bottom: 1px solid var(--border);
+            }
+            .tab {
+                background: var(--card);
+                border: 1px solid var(--border);
+                color: #94a3b8;
+                padding: 10px 20px;
+                border-radius: 8px 8px 0 0;
+                cursor: pointer;
+                min-width: 80px;
+                text-align: center;
+            }
+            .tab.active {
+                background: var(--accent);
+                color: white;
+                border-color: var(--accent);
+            }
+
+            /* TABLE */
+            .group-card {
+                background: var(--card);
+                padding: 20px;
+                border-radius: 8px;
+                border: 1px solid var(--border);
+                overflow-x: auto;
+            }
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                min-width: 600px;
+            }
+            th {
+                text-align: center;
+                color: #94a3b8;
+                font-size: 0.9em;
+                padding: 10px;
+                border-bottom: 2px solid var(--border);
+                white-space: nowrap;
+            }
+            th.t-left {
+                text-align: left;
+            }
+            td {
+                padding: 8px;
+                border-bottom: 1px solid var(--border);
+                text-align: center;
+            }
+            td:first-child {
+                text-align: left;
+            }
+
+            /* INPUTS IN TABLE */
+            .point-input {
+                width: 40px;
+                padding: 5px;
+                text-align: center;
+                background: #020617;
+                border: 1px solid var(--border);
+                color: white;
+                border-radius: 4px;
+                font-weight: bold;
+            }
+            .point-input:focus {
+                border-color: var(--accent);
+                outline: none;
+            }
+            .total-cell {
+                font-size: 1.2em;
+                font-weight: bold;
+                color: var(--gold);
+            }
+
+            /* QUALIFIED HIGHLIGHT */
+            .qual-row {
+                background: rgba(34, 197, 94, 0.05);
+                border-left: 3px solid var(--win);
+            }
+            .qual-tag {
+                color: var(--win);
+                font-size: 0.8em;
+                font-weight: bold;
+                margin-left: 5px;
+            }
+
+            /* WINNER */
+            .winner-box {
+                text-align: center;
+                padding: 50px;
+                background: var(--card);
+                border: 2px solid var(--gold);
+                border-radius: 12px;
+                margin-top: 50px;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                    margin-bottom: 20px;
+                    border-bottom: 1px solid var(--border);
+                    padding-bottom: 15px;
+                "
+            >
+                <div>
+                    <h2 style="margin: 0">🏆 Sistem Poin Fleksibel</h2>
+                    <small style="color: #94a3b8">Bebas Tambah Ronde -> Auto Total</small>
+                </div>
+                <button class="btn btn-danger" onclick="location.reload()">Reset</button>
+            </div>
+
+            <div id="setupView" class="setup-box">
+                <div style="display: flex; gap: 10px; align-items: center">
+                    <label>Jumlah Tim:</label>
+                    <select id="teamCount">
+                        <option value="64">64 Tim (8 Grup)</option>
+                        <option value="32" selected>32 Tim (4 Grup)</option>
+                        <option value="16">16 Tim (2 Grup)</option>
+                        <option value="8">8 Tim (1 Grup Final)</option>
+                    </select>
+                    <button class="btn" onclick="generateInputs()">Buat Slot</button>
+                    <button class="btn btn-sort" onclick="fillDummy()">Isi Random</button>
+                </div>
+                <div id="inputGrid" class="input-grid"></div>
+                <button
+                    id="btnStart"
+                    class="btn hidden"
+                    style="width: 100%; margin-top: 20px"
+                    onclick="startTournament()"
+                >
+                    MULAI TURNAMEN
+                </button>
+            </div>
+
+            <div id="stageView" class="hidden">
+                <div class="stage-header">
+                    <h2 id="stageName">Fase Grup (32 Besar)</h2>
+                    <span
+                        style="
+                            background: #334155;
+                            padding: 4px 12px;
+                            border-radius: 20px;
+                            font-size: 0.8em;
+                        "
+                        id="stageInfo"
+                        >Top 4 Lolos</span
+                    >
+                </div>
+
+                <div class="tabs" id="tabsContainer"></div>
+
+                <div class="group-card">
+                    <div
+                        style="
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                            margin-bottom: 15px;
+                        "
+                    >
+                        <h3 id="groupName" style="margin: 0">Grup A</h3>
+                        <div>
+                            <button class="btn btn-green" onclick="addRound()">
+                                ➕ Tambah Ronde
+                            </button>
+                            <button class="btn btn-sort" onclick="sortGroup()">
+                                🔃 Sortir (Total)
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="tableWrapper"></div>
+                </div>
+
+                <button class="btn btn-gold" onclick="nextStage()">
+                    SELESAIKAN FASE INI & LANJUT >>
+                </button>
+            </div>
+
+            <div id="winnerView" class="hidden">
+                <div class="winner-box">
+                    <div style="font-size: 4em">🏆</div>
+                    <h1 style="color: var(--gold)">JUARA TURNAMEN</h1>
+                    <h2 id="championName" style="font-size: 3em; margin: 10px 0">Team Name</h2>
+                    <p>Total Poin Tertinggi di Fase Final</p>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            let teams = [];
+            let groups = [];
+            let currentStage = 1;
+            let activeGroupIdx = 0;
+
+            // Berapa banyak kolom ronde yang sedang aktif di grup saat ini
+            // Kita simpan ini global untuk stage saat ini (semua grup punya jumlah ronde sama biar rapi)
+            let roundsCount = 1;
+
+            function generateInputs() {
+                const count = parseInt(document.getElementById('teamCount').value);
+                const grid = document.getElementById('inputGrid');
+                grid.innerHTML = '';
+                for (let i = 1; i <= count; i++) {
+                    grid.innerHTML += `<input type="text" class="team-init-input" id="t_in_${i}" placeholder="Tim ${i}">`;
+                }
+                document.getElementById('btnStart').classList.remove('hidden');
+            }
+
+            function fillDummy() {
+                if (document.getElementById('inputGrid').innerHTML === '') generateInputs();
+                const inputs = document.querySelectorAll('.team-init-input');
+                inputs.forEach((inp, i) => (inp.value = `Tim ${i + 1}`));
+            }
+
+            function startTournament() {
+                const inputs = document.querySelectorAll('.team-init-input');
+                teams = [];
+                let valid = true;
+
+                inputs.forEach((inp) => {
+                    let val = inp.value.trim();
+                    if (!val) valid = false;
+                    teams.push({ name: val, roundScores: [0], total: 0 }); // roundScores array dinamis
+                });
+
+                if (!valid && !confirm('Ada nama kosong. Lanjut?')) return;
+
+                document.getElementById('setupView').classList.add('hidden');
+                document.getElementById('stageView').classList.remove('hidden');
+
+                setupStage(teams);
+            }
+
+            function setupStage(participatingTeams) {
+                // Reset poin untuk fase baru
+                participatingTeams.forEach((t) => {
+                    t.roundScores = [0]; // Reset ke 1 ronde awal nilai 0
+                    t.total = 0;
+                });
+
+                roundsCount = 1; // Reset jumlah kolom ronde jadi 1
+
+                // Shuffle & Grouping
+                let shuffled = participatingTeams.sort(() => 0.5 - Math.random());
+                let total = shuffled.length;
+                let numGroups = Math.max(1, total / 8);
+                let perGroup = Math.ceil(total / numGroups);
+
+                groups = [];
+                for (let i = 0; i < numGroups; i++) {
+                    let name = numGroups === 1 ? 'FINAL' : String.fromCharCode(65 + i);
+                    let gTeams = shuffled.slice(i * perGroup, (i + 1) * perGroup);
+                    groups.push({ name: name, teams: gTeams });
+                }
+
+                activeGroupIdx = 0;
+                updateStageHeader();
+                renderTabs();
+                renderTable();
+            }
+
+            function updateStageHeader() {
+                let isFinal = groups.length === 1;
+                let label = isFinal
+                    ? 'FASE FINAL (Penentuan Juara)'
+                    : `FASE ${currentStage} (${teams.length > 32 ? '64' : teams.length > 16 ? '32' : '16'} Besar)`;
+                document.getElementById('stageName').innerText = label;
+                document.getElementById('stageInfo').innerText = isFinal
+                    ? 'Poin Tertinggi Juara'
+                    : 'Top 4 Tiap Grup Lolos';
+            }
+
+            function renderTabs() {
+                const c = document.getElementById('tabsContainer');
+                c.innerHTML = '';
+                groups.forEach((g, i) => {
+                    c.innerHTML += `<div class="tab ${i === activeGroupIdx ? 'active' : ''}" onclick="switchTab(${i})">Grup ${g.name}</div>`;
+                });
+            }
+
+            function switchTab(i) {
+                activeGroupIdx = i;
+                renderTabs();
+                renderTable();
+            }
+
+            function addRound() {
+                roundsCount++;
+                // Kita perlu memastikan struktur data tim sinkron (walaupun array JS fleksibel, visual perlu trigger)
+                groups.forEach((g) => {
+                    g.teams.forEach((t) => {
+                        // Pastikan array punya panjang sesuai ronde
+                        if (t.roundScores.length < roundsCount) t.roundScores.push(0);
+                    });
+                });
+                renderTable();
+            }
+
+            function renderTable() {
+                const g = groups[activeGroupIdx];
+                document.getElementById('groupName').innerText = `Klasemen Grup ${g.name}`;
+
+                // Header Ronde Dinamis
+                let roundHeaders = '';
+                for (let r = 1; r <= roundsCount; r++) {
+                    roundHeaders += `<th style="width:60px">R${r}</th>`;
+                }
+
+                let html = `<table>
+            <thead>
+                <tr>
+                    <th class="t-left" style="width:50px">#</th>
+                    <th class="t-left">Tim</th>
+                    ${roundHeaders}
+                    <th style="width:80px; color:var(--gold);">TOTAL</th>
+                </tr>
+            </thead>
+            <tbody>`;
+
+                g.teams.forEach((t, tIdx) => {
+                    let isQual = groups.length === 1 ? tIdx === 0 : tIdx < 4;
+                    let rowClass = isQual ? 'qual-row' : '';
+                    let qualTag = isQual
+                        ? `<span class="qual-tag">${groups.length === 1 ? 'JUARA' : 'LOLOS'}</span>`
+                        : '';
+
+                    // Generate Input per Ronde
+                    let inputsHtml = '';
+                    for (let r = 0; r < roundsCount; r++) {
+                        // Pastikan value ada
+                        let val = t.roundScores[r] !== undefined ? t.roundScores[r] : 0;
+                        inputsHtml += `
+                    <td>
+                        <input type="number" class="point-input" 
+                            value="${val}" 
+                            onchange="updatePoint(${activeGroupIdx}, ${tIdx}, ${r}, this.value)">
+                    </td>
+                `;
+                    }
+
+                    html += `<tr class="${rowClass}">
+                <td>${tIdx + 1}</td>
+                <td><strong>${t.name}</strong> ${qualTag}</td>
+                ${inputsHtml}
+                <td class="total-cell" id="total_${activeGroupIdx}_${tIdx}">${t.total}</td>
+            </tr>`;
+                });
+
+                html += `</tbody></table>`;
+                document.getElementById('tableWrapper').innerHTML = html;
+            }
+
+            function updatePoint(gIdx, tIdx, rIdx, val) {
+                let intVal = parseInt(val);
+                if (isNaN(intVal)) intVal = 0;
+
+                // Update Data
+                groups[gIdx].teams[tIdx].roundScores[rIdx] = intVal;
+
+                // Auto Calculate Total
+                let sum = groups[gIdx].teams[tIdx].roundScores.reduce((a, b) => a + b, 0);
+                groups[gIdx].teams[tIdx].total = sum;
+
+                // Update Visual Total Only (tanpa render ulang semua tabel agar fokus input tidak hilang)
+                document.getElementById(`total_${gIdx}_${tIdx}`).innerText = sum;
+            }
+
+            function sortGroup() {
+                // Sortir tim di grup aktif berdasarkan Total Poin
+                groups[activeGroupIdx].teams.sort((a, b) => b.total - a.total);
+                renderTable();
+            }
+
+            function nextStage() {
+                let qualified = [];
+
+                // 1. Force Sort & Collect
+                groups.forEach((g) => {
+                    g.teams.sort((a, b) => b.total - a.total); // Pastikan urutan benar sebelum ambil top 4
+                    qualified.push(...g.teams.slice(0, 4));
+                });
+
+                // 2. Cek Final
+                if (groups.length === 1) {
+                    let winner = groups[0].teams[0];
+                    showWinner(winner);
+                    return;
+                }
+
+                // 3. Lanjut Fase
+                currentStage++;
+                setupStage(qualified);
+                alert(
+                    `Fase selesai! ${qualified.length} Tim lolos ke fase berikutnya. Poin di-reset.`,
+                );
+            }
+
+            function showWinner(team) {
+                document.getElementById('stageView').classList.add('hidden');
+                document.getElementById('winnerView').classList.remove('hidden');
+                document.getElementById('championName').innerText = team.name;
+            }
+        </script>
+    </body>
+</html>
